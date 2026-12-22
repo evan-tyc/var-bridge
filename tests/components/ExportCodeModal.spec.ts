@@ -48,6 +48,7 @@ describe('ExportCodeModal', () => {
 
     const tabs = wrapper.findAll('[role="tab"]');
     expect(tabs).toHaveLength(4);
+    expect(wrapper.text()).toContain('13 項標準變數');
     expect(tabs.map((t) => t.get('span.hidden').text())).toEqual([
       ':root CSS 變數',
       'Tailwind v4 @theme',

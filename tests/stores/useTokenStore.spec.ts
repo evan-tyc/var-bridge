@@ -548,4 +548,52 @@ describe('useTokenStore', () => {
     expect(store.wcagResults).toBe(initialWcag);
     expect(store.dualBackgroundConflict).toBe(initialConflict);
   });
+
+  it('manually switches primaryTextMode via setPrimaryTextMode with Undo/Redo support', () => {
+    const store = useTokenStore();
+    expect(store.tokens.primaryTextMode).toBe('light');
+
+    store.setPrimaryTextMode('dark');
+    expect(store.tokens.primaryTextMode).toBe('dark');
+    expect(store.onPrimaryHex).toBe('#0F172A');
+    expect(store.canUndo).toBe(true);
+    expect(store.nextUndoLabel).toBe('主色按鈕改為深字');
+
+    expect(store.undo()?.label).toBe('主色按鈕改為深字');
+    expect(store.tokens.primaryTextMode).toBe('light');
+    expect(store.onPrimaryHex).toBe('#FFFFFF');
+
+    expect(store.redo()?.label).toBe('主色按鈕改為深字');
+    expect(store.tokens.primaryTextMode).toBe('dark');
+  });
+
+  it('fixes multiple independent WCAG failures atomically in applyAllWcagFixes and returns null on dualBackgroundConflict', () => {
+    const store = useTokenStore();
+    store.setColor('primary', '#FACC15');
+    store.setColor('textMuted', '#CBD5E1');
+    store.setColor('textPrimary', '#94A3B8');
+    expect(store.dualBackgroundConflict).toBeNull();
+    expect(store.wcagFailCount).toBe(5);
+
+    const outcome = store.applyAllWcagFixes();
+    expect(outcome).not.toBeNull();
+    expect(outcome?.kind).toBe('batch');
+    expect(outcome?.fixedCount).toBe(3);
+    expect(outcome?.changedPrimaryTextMode).toBe(true);
+    expect(outcome?.changedKeys).toEqual(['textPrimary', 'textMuted']);
+    expect(store.wcagFailCount).toBe(0);
+
+    // Single undo restores all three failing tokens simultaneously
+    expect(store.undo()?.label).toBe('WCAG 一鍵修正全部');
+    expect(store.tokens.colors.primary).toBe('#FACC15');
+    expect(store.tokens.primaryTextMode).toBe('light');
+    expect(store.tokens.colors.textMuted).toBe('#CBD5E1');
+    expect(store.tokens.colors.textPrimary).toBe('#94A3B8');
+    expect(store.wcagFailCount).toBe(5);
+
+    // Dual-background conflict blocks batch auto-fix
+    store.setColor('background', '#0001F7');
+    expect(store.dualBackgroundConflict).not.toBeNull();
+    expect(store.applyAllWcagFixes()).toBeNull();
+  });
 });

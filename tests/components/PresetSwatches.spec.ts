@@ -4,7 +4,7 @@ import PresetSwatches from '@/components/controls/PresetSwatches.vue';
 import { TOKEN_PRESETS } from '@/constants/tokens';
 
 describe('PresetSwatches', () => {
-  it('renders 基準色卡 header, SWATCHES · 04 tag, 2x2 grid, and 4 starter preset buttons', () => {
+  it('renders 起手風格 header, PRESETS · 04 tag, 2x2 grid, and 4 starter preset buttons', () => {
     const wrapper = mount(PresetSwatches, {
       props: {
         presets: TOKEN_PRESETS,
@@ -12,8 +12,9 @@ describe('PresetSwatches', () => {
       },
     });
 
-    expect(wrapper.text()).toContain('基準色卡');
-    expect(wrapper.text()).toContain('SWATCHES · 04');
+    expect(wrapper.text()).toContain('起手風格');
+    expect(wrapper.text()).toContain('PRESETS · 04');
+    expect(wrapper.text()).toContain('切換將同步套用色彩、字體、圓角與材質');
     expect(wrapper.text()).toContain('群青');
     expect(wrapper.text()).toContain('赤陶');
     expect(wrapper.text()).toContain('松綠');

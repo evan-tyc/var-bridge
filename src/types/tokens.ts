@@ -169,7 +169,15 @@ export interface DualBackgroundFixOutcome {
   message: string;
 }
 
-export type WcagFixOutcome = WcagPairFixOutcome | DualBackgroundFixOutcome;
+export interface WcagBatchFixOutcome {
+  kind: 'batch';
+  fixedCount: number;
+  changedKeys: readonly TokenColorKey[];
+  changedPrimaryTextMode: boolean;
+  message: string;
+}
+
+export type WcagFixOutcome = WcagPairFixOutcome | DualBackgroundFixOutcome | WcagBatchFixOutcome;
 
 export interface WcagFixAnimationEvent {
   nonce: number;

@@ -16,6 +16,7 @@ import type {
   DualBackgroundFixOption,
   DualBackgroundFixOutcome,
   DualBackgroundPolarity,
+  PrimaryTextMode,
   TokenColorKey,
   TokenFontFamilyId,
   TokenHistoryEntry,
@@ -24,6 +25,7 @@ import type {
   TokenPresetId,
   TokenShadowElevation,
   TokenSpacingDensity,
+  WcagBatchFixOutcome,
   WcagPairFixOutcome,
   WcagPairId,
 } from '@/types/tokens';
@@ -269,6 +271,11 @@ export const useTokenStore = defineStore('tokens', () => {
     updateField('shadowElevation', value, '調整表面材質', 'shadowElevation');
   }
 
+  function setPrimaryTextMode(mode: PrimaryTextMode): void {
+    const label = mode === 'dark' ? '主色按鈕改為深字' : '主色按鈕改為白字';
+    updateField('primaryTextMode', mode, label, 'primaryTextMode');
+  }
+
   function applyTokensSnapshot(next: DesignTokenConfig, label = '套用樣式快照'): boolean {
     return commitTokens(next, label);
   }
@@ -360,6 +367,72 @@ export const useTokenStore = defineStore('tokens', () => {
     };
   }
 
+  function applyAllWcagFixes(): WcagBatchFixOutcome | null {
+    if (dualBackgroundConflict.value !== null) {
+      return null;
+    }
+
+    const next = cloneTokens(tokens.value);
+    const changedKeys: TokenColorKey[] = [];
+    let changedPrimaryTextMode = false;
+    let fixedCount = 0;
+
+    const textPrimaryFix = wcagResults.value.find(
+      (item) =>
+        (item.pairId === 'textPrimaryOnBackground' || item.pairId === 'textPrimaryOnSurface') &&
+        !item.passAA &&
+        Boolean(item.suggestedFixHex),
+    )?.suggestedFixHex;
+    if (textPrimaryFix && next.colors.textPrimary !== textPrimaryFix) {
+      next.colors.textPrimary = textPrimaryFix;
+      changedKeys.push('textPrimary');
+      fixedCount += 1;
+    }
+
+    const textMutedFix = wcagResults.value.find(
+      (item) =>
+        (item.pairId === 'textMutedOnBackground' || item.pairId === 'textMutedOnSurface') &&
+        !item.passAA &&
+        Boolean(item.suggestedFixHex),
+    )?.suggestedFixHex;
+    if (textMutedFix && next.colors.textMuted !== textMutedFix) {
+      next.colors.textMuted = textMutedFix;
+      changedKeys.push('textMuted');
+      fixedCount += 1;
+    }
+
+    const primaryCheck = wcagResults.value.find((item) => item.pairId === 'onPrimaryOnPrimary');
+    if (primaryCheck && !primaryCheck.passAA) {
+      if (
+        primaryCheck.suggestedPrimaryTextMode &&
+        next.primaryTextMode !== primaryCheck.suggestedPrimaryTextMode
+      ) {
+        next.primaryTextMode = primaryCheck.suggestedPrimaryTextMode;
+        changedPrimaryTextMode = true;
+        fixedCount += 1;
+      } else if (
+        primaryCheck.suggestedFixHex &&
+        next.colors.primary !== primaryCheck.suggestedFixHex
+      ) {
+        next.colors.primary = primaryCheck.suggestedFixHex;
+        changedKeys.push('primary');
+        fixedCount += 1;
+      }
+    }
+
+    if (fixedCount === 0 || !commitTokens(next, 'WCAG 一鍵修正全部')) {
+      return null;
+    }
+
+    return {
+      kind: 'batch',
+      fixedCount,
+      changedKeys,
+      changedPrimaryTextMode,
+      message: `已一次修正 ${fixedCount} 項對比度設定`,
+    };
+  }
+
   function stepHistory(direction: 'undo' | 'redo'): TokenHistoryStepOutcome | null {
     const isUndo = direction === 'undo';
     const fromStack = isUndo ? undoStack.value : redoStack.value;
@@ -430,6 +503,7 @@ export const useTokenStore = defineStore('tokens', () => {
     tokens,
     previousSnapshot,
     historyRevision,
+    primaryTextMode,
     onPrimaryHex,
     previewCssVars,
     previewSurfaceSemanticVars,
@@ -450,12 +524,14 @@ export const useTokenStore = defineStore('tokens', () => {
     setFontFamily,
     setSpacingDensity,
     setShadowElevation,
+    setPrimaryTextMode,
     applyTokensSnapshot,
     hydrateTokens,
     applyPreset,
     applyWcagColorFix,
     applyPrimaryTextModeFix,
     applyDualBackgroundFix,
+    applyAllWcagFixes,
     undo,
     redo,
     undoLastApply,

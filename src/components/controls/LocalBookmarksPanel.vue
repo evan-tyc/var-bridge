@@ -298,6 +298,9 @@ onBeforeUnmount(() => {
           {{ bookmarkStore.isAtLimit ? '已達 12 筆上限，請先刪除舊書籤' : '儲存目前配色為書籤' }}
         </button>
       </form>
+      <p class="mt-2 text-[11px] leading-snug text-zinc-500 dark:text-gorilla-muted">
+        匯出／分享皆以目前預覽畫布為準；釘選「唯一定案」僅用於置頂與防誤刪。
+      </p>
     </section>
 
     <section
@@ -314,7 +317,7 @@ onBeforeUnmount(() => {
       >
         <p class="text-xs font-medium text-zinc-700 dark:text-zinc-200">尚未儲存任何配色書籤</p>
         <p class="mt-1 text-[11px] leading-relaxed text-zinc-500 dark:text-gorilla-muted">
-          調完一組滿意配色後可存於本機（localStorage），方便隨時比對、標記愛心與設為唯一定案。
+          調完一組滿意配色後可存於目前瀏覽器（清除資料或換裝置不會同步），方便隨時比對、標記喜愛與置頂定案。
         </p>
       </div>
 

@@ -1,5 +1,27 @@
 <script setup lang="ts">
+import { onBeforeUnmount, ref } from 'vue';
+
 const tags = ['創業補助', '開放申請'];
+const demoNotice = ref<string | null>(null);
+let noticeTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearNoticeTimer(): void {
+  if (noticeTimer !== null) {
+    clearTimeout(noticeTimer);
+    noticeTimer = null;
+  }
+}
+
+function handleDemoAction(label: string): void {
+  clearNoticeTimer();
+  demoNotice.value = `此為示範預覽按鈕（「${label}」），不會送出真實申請。`;
+  noticeTimer = setTimeout(() => {
+    demoNotice.value = null;
+    noticeTimer = null;
+  }, 2200);
+}
+
+onBeforeUnmount(clearNoticeTimer);
 </script>
 
 <template>
@@ -74,6 +96,7 @@ const tags = ['創業補助', '開放申請'];
           border-radius: var(--preview-radius-base);
           outline-color: var(--preview-primary);
         "
+        @click="handleDemoAction('立即線上申請')"
       >
         立即線上申請
       </button>
@@ -87,10 +110,26 @@ const tags = ['創業補助', '開放申請'];
           border-radius: var(--preview-radius-base);
           outline-color: var(--preview-secondary);
         "
+        @click="handleDemoAction('查看申請簡章')"
       >
         查看申請簡章
       </button>
     </div>
+
+    <p
+      v-if="demoNotice"
+      data-testid="preview-demo-action-notice"
+      role="status"
+      class="mt-[calc(var(--preview-spacing)*3)] border px-3 py-2 text-[0.8125em] leading-[1.45] wrap-anywhere"
+      style="
+        background-color: var(--preview-background);
+        border-color: color-mix(in srgb, var(--preview-text-muted) 28%, transparent);
+        color: var(--preview-text-muted);
+        border-radius: min(var(--preview-radius-base), 8px);
+      "
+    >
+      {{ demoNotice }}
+    </p>
   </article>
 </template>
 

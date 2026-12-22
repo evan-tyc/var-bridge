@@ -27,7 +27,7 @@ describe('InteractiveTourOverlay', () => {
     await wrapper.vm.$nextTick();
 
     expect(wrapper.get('[data-testid="tour-step-counter"]').text()).toBe('步驟 1 / 4');
-    expect(wrapper.get('#tour-step-title').text()).toBe('基準色卡與色彩配置');
+    expect(wrapper.get('#tour-step-title').text()).toBe('起手風格與色彩配置');
     expect(wrapper.find('[data-testid="tour-prev-btn"]').exists()).toBe(false);
     expect(prepareStep).toHaveBeenCalledWith(DESKTOP_TOUR_STEPS[0]);
 

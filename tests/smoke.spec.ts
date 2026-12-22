@@ -83,7 +83,7 @@ describe('App', () => {
       '我已閱讀並同意個人資料蒐集聲明',
     );
     expect(text).toContain('匯出／分享');
-    expect(text).toContain('基準色卡');
+    expect(text).toContain('起手風格');
     expect(text).toContain('群青');
     expect(text).toContain('赤陶');
     expect(text).toContain('松綠');
@@ -131,7 +131,7 @@ describe('App', () => {
     await wrapper.get('[data-testid="preset-swatch-terracotta"]').trigger('click');
 
     const toast = wrapper.get('[role="status"]');
-    expect(toast.text()).toContain('已套用「B · 赤陶」起手色票');
+    expect(toast.text()).toContain('已套用「B · 赤陶」起手風格');
     const undoBtn = wrapper.get('[data-testid="toast-action-button"]');
     expect(undoBtn.text()).toContain('復原');
 
@@ -161,7 +161,7 @@ describe('App', () => {
     await settleAsync(wrapper);
 
     const drawer = wrapper.get('[data-testid="mobile-control-drawer"]');
-    expect(drawer.text()).toContain('基準色卡');
+    expect(drawer.text()).toContain('起手風格');
 
     // Change primary color to yellow inside drawer to trigger 1 WCAG failure
     const drawerPrimaryInput = wrapper.get('#mobile-drawer-token-color-primary-hex');
@@ -573,7 +573,7 @@ describe('App', () => {
 
     await wrapper.get('[data-testid="preset-swatch-midnight"]').trigger('click');
 
-    expect(wrapper.get('[role="status"]').text()).toContain('已套用「D · 墨夜」起手色票');
+    expect(wrapper.get('[role="status"]').text()).toContain('已套用「D · 墨夜」起手風格');
     const style = wrapper.get('[data-testid="preview-viewport-frame"]').attributes('style');
     expect(style).toContain('--preview-background: #0F172A');
     expect(style).toContain('--preview-on-primary: #0F172A');
@@ -840,8 +840,15 @@ describe('App', () => {
     await wrapper.vm.$nextTick();
     expect(liveRegion.classes()).toContain('top-2');
 
-    // Mobile reset button starts disabled, enables after applying preset, and resets with Undo Toast
+    // Mobile reset button sits at the bottom of the panel (after advanced-tokens-body), starts disabled, enables after edit, and resets with Undo Toast
     const mobileResetBtn = wrapper.get('[data-testid="mobile-reset-btn"]');
+    const advancedBody = wrapper.get('[data-testid="advanced-tokens-body"]');
+    expect(
+      Boolean(
+        advancedBody.element.compareDocumentPosition(mobileResetBtn.element) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ).toBe(true);
     expect(mobileResetBtn.attributes('disabled')).toBeDefined();
     expect(mobileResetBtn.element.parentElement?.className).toContain('md:hidden');
 
@@ -914,6 +921,41 @@ describe('App', () => {
     wrapper.unmount();
   });
 
+  it('exposes desktop tour button in header, shows shell theme toast, and supports manual primaryTextMode toggle', async () => {
+    const pinia = createPinia();
+    const wrapper = mount(App, {
+      attachTo: document.body,
+      global: {
+        plugins: [pinia],
+      },
+    });
+    const tokenStore = useTokenStore(pinia);
+
+    // Header exposes direct tour trigger on desktop and restores focus on Escape
+    const tourBtn = wrapper.get('[data-testid="header-tour-btn"]');
+    await tourBtn.trigger('click');
+    await settleAsync(wrapper);
+    expect(wrapper.find('[data-testid="tour-overlay"]').exists()).toBe(true);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await wrapper.vm.$nextTick();
+    expect(document.activeElement).toBe(tourBtn.element);
+
+    // Toggling workbench theme notifies user that preview tokens are unaffected
+    await wrapper.get('[data-testid="header-theme-toggle-btn"]').trigger('click');
+    expect(wrapper.get('[role="status"]').text()).toContain('不影響右側預覽配色');
+
+    // Manual primary text mode toggle updates preview CSS var and is undoable
+    await wrapper.get('[data-testid="primary-text-mode-dark"]').trigger('click');
+    expect(tokenStore.primaryTextMode).toBe('dark');
+    expect(wrapper.get('[data-testid="preview-viewport-frame"]').attributes('style')).toContain(
+      '--preview-on-primary: #0F172A',
+    );
+    expect(tokenStore.undo()?.label).toBe('主色按鈕改為深字');
+    expect(tokenStore.primaryTextMode).toBe('light');
+
+    wrapper.unmount();
+  });
+
   it('toggles workbench dark theme independently of preview tokens and Undo history', async () => {
     const pinia = createPinia();
     const wrapper = mount(App, {
@@ -949,7 +991,7 @@ describe('App', () => {
     wrapper.unmount();
   });
 
-  it('keeps header single-row on narrow screens by hiding brand text visually below sm', () => {
+  it('keeps header single-row on narrow screens while keeping brand name visible and hiding subtitle below sm', () => {
     const wrapper = mount(App, {
       global: {
         plugins: [createPinia()],
@@ -959,8 +1001,11 @@ describe('App', () => {
     const header = wrapper.get('header');
     expect(header.classes()).not.toContain('flex-wrap');
     const title = header.get('h1');
-    expect(title.classes()).toContain('sr-only');
-    expect(title.classes()).toContain('sm:not-sr-only');
+    expect(title.classes()).not.toContain('sr-only');
+    expect(title.classes()).toContain('truncate');
+    expect(title.text()).toContain('VarBridge');
+    expect(title.get('span').classes()).toContain('hidden');
+    expect(title.get('span').classes()).toContain('sm:inline');
 
     wrapper.unmount();
   });

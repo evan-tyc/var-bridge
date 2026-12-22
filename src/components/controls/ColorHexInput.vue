@@ -8,10 +8,12 @@ const props = withDefaults(
     id: string;
     label: string;
     modelValue: string;
+    hint?: string;
     highlighted?: boolean;
     hasWcagWarning?: boolean;
   }>(),
   {
+    hint: undefined,
     highlighted: false,
     hasWcagWarning: false,
   },
@@ -166,6 +168,7 @@ function handleEscape(): void {
   >
     <label
       :for="`${id}-hex`"
+      :title="props.hint"
       class="flex items-center justify-between gap-1 border-b border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-700 dark:border-gorilla-divider dark:text-zinc-200"
     >
       <span class="truncate">{{ label }}</span>

@@ -19,7 +19,7 @@ export const DESKTOP_TOUR_STEPS: readonly TourStepConfig[] = [
   {
     id: 'colors',
     stepNumber: '01',
-    title: '基準色卡與色彩配置',
+    title: '起手風格與色彩配置',
     description:
       '先切換 4 組起手風格或微調 6 個核心色彩，右側預覽畫面會零延遲同步更新，也支援最多 30 步復原。',
     targetSelector: '[data-tour-target="colors"]',

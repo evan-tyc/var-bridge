@@ -47,6 +47,7 @@ const emit = defineEmits<{
   'apply-color-fix': [pairId: WcagPairId];
   'apply-primary-text-mode': [];
   'apply-dual-bg-fix': [polarity: DualBackgroundPolarity];
+  'apply-all-fixes': [];
 }>();
 
 const DUPLICATE_SURFACE_SOURCE_MAP: Partial<Record<WcagPairId, WcagPairId>> = {
@@ -67,6 +68,31 @@ const headingId = computed(() =>
 const allPassed = computed(
   () => props.results.length > 0 && props.passCount === props.results.length,
 );
+
+const fixableTargetCount = computed(() => {
+  if (props.dualBackgroundConflict) {
+    return 0;
+  }
+  const hasTextPrimaryFix = props.results.some(
+    (item) =>
+      (item.pairId === 'textPrimaryOnBackground' || item.pairId === 'textPrimaryOnSurface') &&
+      !item.passAA &&
+      Boolean(item.suggestedFixHex),
+  );
+  const hasTextMutedFix = props.results.some(
+    (item) =>
+      (item.pairId === 'textMutedOnBackground' || item.pairId === 'textMutedOnSurface') &&
+      !item.passAA &&
+      Boolean(item.suggestedFixHex),
+  );
+  const hasPrimaryFix = props.results.some(
+    (item) =>
+      item.pairId === 'onPrimaryOnPrimary' &&
+      !item.passAA &&
+      Boolean(item.suggestedPrimaryTextMode || item.suggestedFixHex),
+  );
+  return Number(hasTextPrimaryFix) + Number(hasTextMutedFix) + Number(hasPrimaryFix);
+});
 
 const duplicatePairIds = computed(() => {
   const byId = new Map(props.results.map((item) => [item.pairId, item]));
@@ -354,6 +380,17 @@ function getBadgeClass(item: WcagCheckResult): string {
         </button>
       </div>
     </div>
+
+    <button
+      v-if="fixableTargetCount >= 2"
+      type="button"
+      data-testid="wcag-fix-all-btn"
+      class="mb-3 flex min-h-9 w-full cursor-pointer items-center justify-center rounded-none px-3 py-2 text-xs font-semibold"
+      :class="UI_BTN_PRIMARY_SM"
+      @click="emit('apply-all-fixes')"
+    >
+      一鍵修正全部（{{ fixableTargetCount }} 項）
+    </button>
 
     <ul class="space-y-2">
       <li

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CircleHelp, Code2, Moon, RotateCcw, RotateCw, Sun } from 'lucide-vue-next';
+import { CircleHelp, Code2, Compass, Moon, RotateCcw, RotateCw, Sun } from 'lucide-vue-next';
 import { AnimatePresence, Motion } from 'motion-v';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { UI_BTN_OUTLINE_SM, UI_BTN_PRIMARY_SM } from '@/constants/uiClasses';
@@ -40,6 +40,7 @@ const props = withDefaults(
 const emit = defineEmits<{
   'open-help': [];
   'open-export': [];
+  'start-tour': [];
   'toggle-theme': [event?: MouseEvent];
   undo: [];
   redo: [];
@@ -88,7 +89,7 @@ onBeforeUnmount(() => {
   <header
     class="flex shrink-0 items-center justify-between gap-2 border-b border-zinc-900 bg-white px-3 py-2.5 sm:gap-3 sm:px-5 sm:py-3 dark:border-gorilla-border-strong dark:bg-gorilla"
   >
-    <div class="flex min-w-0 items-center gap-2.5 sm:gap-3">
+    <div class="flex min-w-0 items-center gap-2 sm:gap-3">
       <div
         class="flex h-7 w-7 shrink-0 items-center justify-center border border-brand bg-brand text-brand-ink"
         aria-hidden="true"
@@ -96,9 +97,7 @@ onBeforeUnmount(() => {
         <span class="font-mono text-xs font-semibold tracking-tighter">VB</span>
       </div>
       <div class="flex min-w-0 items-baseline gap-x-2">
-        <h1
-          class="sr-only text-sm font-semibold tracking-tight text-zinc-900 sm:not-sr-only sm:truncate dark:text-zinc-100"
-        >
+        <h1 class="truncate text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
           VarBridge<span class="hidden sm:inline"> 設計對齊工作台</span>
         </h1>
         <span
@@ -109,7 +108,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
+    <div class="flex shrink-0 items-center gap-1 sm:gap-2">
       <button
         ref="wcagBadgeRef"
         type="button"
@@ -120,10 +119,10 @@ onBeforeUnmount(() => {
             ? 'border-red-700 bg-red-700 text-white dark:border-red-500 dark:bg-red-600'
             : 'border-emerald-800 bg-emerald-800 text-white dark:border-emerald-600 dark:bg-emerald-700'
         "
-        title="跳至無障礙檢核"
+        title="跳至無障礙檢核（WCAG 2.1 AA）"
         @click="emit('focus-wcag')"
       >
-        <span>WCAG</span>
+        <span>對比度</span>
         <span>{{ wcagStatusLabel }}</span>
       </button>
 
@@ -199,7 +198,19 @@ onBeforeUnmount(() => {
         重設
       </button>
 
-      <div data-tour-target="export" class="inline-flex shrink-0 items-center gap-1.5 sm:gap-2">
+      <button
+        type="button"
+        data-testid="header-tour-btn"
+        title="開始 4 步互動導覽"
+        class="hidden h-9 cursor-pointer items-center gap-1.5 px-2.5 text-xs font-medium lg:inline-flex"
+        :class="UI_BTN_OUTLINE_SM"
+        @click="emit('start-tour')"
+      >
+        <Compass class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span>導覽</span>
+      </button>
+
+      <div data-tour-target="export" class="inline-flex shrink-0 items-center gap-1 sm:gap-2">
         <button
           type="button"
           data-testid="header-theme-toggle-btn"

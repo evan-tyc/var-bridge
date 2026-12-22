@@ -51,7 +51,7 @@ onBeforeUnmount(() => {
           :id="props.headingId"
           class="text-sm font-semibold tracking-wide text-zinc-900 dark:text-zinc-100"
         >
-          基準色卡
+          起手風格
         </h2>
         <span
           v-if="props.activePresetId === null"
@@ -61,9 +61,13 @@ onBeforeUnmount(() => {
         </span>
       </div>
       <span class="font-mono text-xs text-zinc-500 dark:text-gorilla-muted">
-        SWATCHES · {{ String(props.presets.length).padStart(2, '0') }}
+        PRESETS · {{ String(props.presets.length).padStart(2, '0') }}
       </span>
     </div>
+
+    <p class="mb-2 text-[11px] leading-snug text-zinc-500 dark:text-gorilla-muted">
+      切換將同步套用色彩、字體、圓角與材質
+    </p>
 
     <div class="grid grid-cols-2 gap-2">
       <button
@@ -73,7 +77,7 @@ onBeforeUnmount(() => {
         type="button"
         :data-testid="`preset-swatch-${preset.id}`"
         :aria-pressed="props.activePresetId === preset.id"
-        :aria-label="`${preset.label} 起手色票`"
+        :aria-label="`${preset.label} 起手風格`"
         :title="`${preset.label} · ${preset.tagline}`"
         class="group relative flex h-11 cursor-pointer flex-col overflow-hidden border text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:focus-visible:outline-lava"
         :class="

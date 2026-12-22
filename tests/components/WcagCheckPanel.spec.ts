@@ -408,4 +408,44 @@ describe('WcagCheckPanel', () => {
     expect(wrapper.findAll('[data-testid="wcag-ratio"]')[0]?.text()).toBe('17.06:1');
     window.matchMedia = prevMatchMedia;
   });
+
+  it('shows wcag-fix-all-btn only when >= 2 independent fixable targets exist and no dualBackgroundConflict', async () => {
+    const config = createDefaultTokens();
+    config.colors.primary = '#FACC15';
+    config.colors.textMuted = '#CBD5E1';
+    const results = evaluateWcagChecks(config);
+
+    const wrapper = mount(WcagCheckPanel, {
+      props: {
+        results,
+        passCount: 2,
+      },
+    });
+
+    const fixAllBtn = wrapper.get('[data-testid="wcag-fix-all-btn"]');
+    expect(fixAllBtn.text()).toContain('一鍵修正全部（2 項）');
+    await fixAllBtn.trigger('click');
+    expect(wrapper.emitted('apply-all-fixes')).toHaveLength(1);
+
+    // Only 1 independent target (textMuted) -> hidden
+    const singleFailConfig = createDefaultTokens();
+    singleFailConfig.colors.textMuted = '#CBD5E1';
+    await wrapper.setProps({
+      results: evaluateWcagChecks(singleFailConfig),
+      passCount: 3,
+    });
+    expect(wrapper.find('[data-testid="wcag-fix-all-btn"]').exists()).toBe(false);
+
+    // Dual-background conflict -> hidden even if primary also fails
+    const conflictConfig = createDefaultTokens();
+    conflictConfig.colors.background = '#0001F7';
+    conflictConfig.colors.primary = '#FACC15';
+    const conflict = evaluateDualBackgroundConflict(conflictConfig);
+    await wrapper.setProps({
+      results: evaluateWcagChecks(conflictConfig),
+      passCount: 2,
+      dualBackgroundConflict: conflict,
+    });
+    expect(wrapper.find('[data-testid="wcag-fix-all-btn"]').exists()).toBe(false);
+  });
 });

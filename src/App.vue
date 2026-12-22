@@ -175,12 +175,14 @@ function openModal(target: 'export' | 'help'): void {
   isHelpOpen.value = target === 'help';
 }
 
-async function startDesktopTour(): Promise<void> {
+function startDesktopTourFromHeader(): Promise<void> {
+  return startDesktopTour('[data-testid="header-tour-btn"]');
+}
+
+async function startDesktopTour(returnSelector = '[data-testid="header-help-btn"]'): Promise<void> {
   tourPreviousTab.value = activeControlTab.value;
   tourReturnFocusEl.value =
-    typeof document !== 'undefined'
-      ? document.querySelector<HTMLElement>('[data-testid="header-help-btn"]')
-      : null;
+    typeof document !== 'undefined' ? document.querySelector<HTMLElement>(returnSelector) : null;
   isExportOpen.value = false;
   isHelpOpen.value = false;
   await nextTick();
@@ -391,10 +393,11 @@ function handlePresetApplied(preset: TokenPreset): void {
     primaryHex: preset.colors.primary,
     secondaryHex: preset.colors.secondary,
   };
-  showUndoToast(`已套用「${preset.label}」起手色票`);
+  showUndoToast(`已套用「${preset.label}」起手風格`);
 }
 
 function handleToggleTheme(event?: MouseEvent): void {
+  const nextTheme = themeStore.theme === 'dark' ? 'light' : 'dark';
   let origin: { x: number; y: number } | undefined;
   if (event && (event.clientX !== 0 || event.clientY !== 0)) {
     origin = { x: event.clientX, y: event.clientY };
@@ -411,6 +414,12 @@ function handleToggleTheme(event?: MouseEvent): void {
     }
   }
   runCircularThemeTransition(() => themeStore.toggleTheme(), origin);
+  showToast(
+    nextTheme === 'dark'
+      ? '已切換工作台外殼為深色（不影響右側預覽配色）'
+      : '已切換工作台外殼為淺色（不影響右側預覽配色）',
+    { durationMs: 2600 },
+  );
 }
 
 function handleWcagFixed(outcome: WcagFixOutcome): void {
@@ -544,6 +553,7 @@ defineExpose({ showToast });
         :workbench-theme="themeStore.theme"
         @open-help="openModal('help')"
         @open-export="openModal('export')"
+        @start-tour="startDesktopTourFromHeader"
         @toggle-theme="handleToggleTheme"
         @undo="handleUndo"
         @redo="handleRedo"

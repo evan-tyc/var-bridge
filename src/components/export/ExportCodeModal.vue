@@ -166,7 +166,7 @@ function handleDownload(): void {
   >
     <template #title>匯出與分享設計變數</template>
     <template #description
-      >複製免登入配色分享連結，或匯出 4 種標準格式（含 12 個設計變數）。</template
+      >複製免登入配色分享連結，或匯出 4 種標準格式（:root／@theme 含 13 項標準變數）。</template
     >
 
     <section

@@ -277,13 +277,17 @@ export function createDefaultTokens(): DesignTokenConfig {
 }
 
 /** 左欄 01 色彩配置 6 色欄位順序與中文標籤 */
-export const TOKEN_COLOR_FIELDS: ReadonlyArray<{ key: TokenColorKey; label: string }> = [
-  { key: 'primary', label: '主色' },
-  { key: 'secondary', label: '輔色' },
-  { key: 'background', label: '頁面底色' },
-  { key: 'surface', label: '卡片底色' },
-  { key: 'textPrimary', label: '主文字' },
-  { key: 'textMuted', label: '次文字' },
+export const TOKEN_COLOR_FIELDS: ReadonlyArray<{
+  key: TokenColorKey;
+  label: string;
+  hint: string;
+}> = [
+  { key: 'primary', label: '主色', hint: '主要按鈕與重點強調' },
+  { key: 'secondary', label: '輔色', hint: '次按鈕外框與標籤點綴（不作正文）' },
+  { key: 'background', label: '頁面底色', hint: '整體頁面畫布底色' },
+  { key: 'surface', label: '卡片底色', hint: '卡片與導覽列背景底色' },
+  { key: 'textPrimary', label: '主文字', hint: '標題與主要內文文字' },
+  { key: 'textMuted', label: '次文字', hint: '輔助說明與次要文字' },
 ];
 
 export const RADIUS_RANGE = {

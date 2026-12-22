@@ -2,10 +2,17 @@
 import { AlertCircle } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
-const emailDraft = ref('applicant@taichung');
+const VALID_DEMO_EMAIL = 'applicant@taichung.gov.tw';
+const INVALID_DEMO_EMAIL = 'applicant@taichung';
+
+const emailDraft = ref(VALID_DEMO_EMAIL);
 const agreed = ref(true);
 
 const isEmailInvalid = computed(() => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailDraft.value.trim()));
+
+function toggleDemoEmailState(): void {
+  emailDraft.value = isEmailInvalid.value ? VALID_DEMO_EMAIL : INVALID_DEMO_EMAIL;
+}
 </script>
 
 <template>
@@ -32,13 +39,30 @@ const isEmailInvalid = computed(() => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailDr
       class="flex flex-col gap-[calc(var(--preview-spacing)*3.5)] @lg:gap-[calc(var(--preview-spacing)*4)]"
     >
       <div>
-        <label
-          for="preview-contact-email"
-          class="mb-1.5 block text-[0.875em] leading-[1.4] font-semibold"
-          style="color: var(--preview-text-primary)"
-        >
-          申請聯絡信箱
-        </label>
+        <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+          <label
+            for="preview-contact-email"
+            class="block text-[0.875em] leading-[1.4] font-semibold"
+            style="color: var(--preview-text-primary)"
+          >
+            申請聯絡信箱
+          </label>
+          <button
+            type="button"
+            data-testid="preview-email-error-toggle"
+            class="cursor-pointer border px-2 py-0.5 text-[0.75em] leading-[1.35] font-medium transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2"
+            :style="{
+              borderColor: 'color-mix(in srgb, var(--preview-text-muted) 35%, transparent)',
+              color: 'var(--preview-text-muted)',
+              backgroundColor: 'var(--preview-background)',
+              borderRadius: 'min(var(--preview-radius-base), 8px)',
+              outlineColor: 'var(--preview-primary)',
+            }"
+            @click="toggleDemoEmailState"
+          >
+            {{ isEmailInvalid ? '還原有效格式' : '檢視錯誤樣式' }}
+          </button>
+        </div>
         <input
           id="preview-contact-email"
           v-model="emailDraft"

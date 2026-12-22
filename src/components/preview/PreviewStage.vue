@@ -71,6 +71,24 @@ const isSimPanelOpen = ref(false);
 const simulation = ref<PreviewA11ySimulationState>(createDefaultA11ySimulation());
 const simToggleRef = ref<HTMLButtonElement | null>(null);
 const activeSimCount = computed(() => countActiveA11ySimulations(simulation.value));
+const activeSimLabels = computed<string[]>(() => {
+  const labels: string[] = [];
+  if (simulation.value.visionFilter !== 'none') {
+    const matched = VISION_FILTER_OPTIONS.find(
+      (opt) => opt.value === simulation.value.visionFilter,
+    );
+    if (matched) {
+      labels.push(matched.label);
+    }
+  }
+  if (simulation.value.textZoom !== 100) {
+    labels.push(`文字 ${simulation.value.textZoom}%`);
+  }
+  if (simulation.value.textSpacingStress) {
+    labels.push('間距壓力測試');
+  }
+  return labels;
+});
 const isHighTextZoom = computed(() => simulation.value.textZoom >= 150);
 const visionFilterCss = computed(() => resolveVisionFilterCss(simulation.value.visionFilter));
 const zoomedFontSizePx = computed(() =>
@@ -402,7 +420,7 @@ onBeforeUnmount(() => {
           "
           @click="simulation.textSpacingStress = !simulation.textSpacingStress"
         >
-          文字間距
+          間距壓力測試
         </button>
 
         <button
@@ -418,6 +436,36 @@ onBeforeUnmount(() => {
           @click="simulation = createDefaultA11ySimulation()"
         >
           還原
+        </button>
+      </div>
+    </div>
+
+    <div
+      v-if="activeSimCount > 0 && !isSimPanelOpen"
+      data-testid="a11y-sim-active-banner"
+      role="status"
+      class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-amber-400 bg-amber-50 px-4 py-2 text-xs text-amber-950 sm:px-5 dark:border-amber-500/50 dark:bg-amber-950/40 dark:text-amber-100"
+    >
+      <p class="min-w-0 leading-snug">
+        <span class="font-semibold">模擬檢視中：</span>
+        <span>{{ activeSimLabels.join('、') }}</span>
+        <span class="text-amber-800 dark:text-amber-200/85">（僅影響預覽）</span>
+      </p>
+      <div class="flex shrink-0 items-center gap-2">
+        <button
+          type="button"
+          class="cursor-pointer border border-amber-800/40 bg-white px-2 py-1 text-[11px] font-medium text-amber-950 transition-colors hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:border-amber-400/50 dark:bg-gorilla dark:text-amber-100 dark:hover:bg-gorilla-hover dark:focus-visible:outline-lava"
+          @click="isSimPanelOpen = true"
+        >
+          展開設定
+        </button>
+        <button
+          type="button"
+          data-testid="a11y-sim-banner-reset"
+          class="cursor-pointer border border-amber-900 bg-amber-900 px-2 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-amber-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 dark:border-amber-400 dark:bg-amber-400 dark:text-zinc-950 dark:hover:bg-amber-300 dark:focus-visible:outline-lava"
+          @click="simulation = createDefaultA11ySimulation()"
+        >
+          一鍵還原
         </button>
       </div>
     </div>

@@ -328,4 +328,43 @@ describe('PreviewStage', () => {
     expect(wrapper.find('[data-testid="preview-mobile-notch"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="preview-mobile-home-bar"]').exists()).toBe(true);
   });
+
+  it('shows active simulation banner when panel is collapsed, supports banner reset, and defaults email to valid format with demo button feedback', async () => {
+    const wrapper = mount(PreviewStage, {
+      global: {
+        plugins: [createPinia()],
+      },
+    });
+
+    // Banner hidden when no simulation is active
+    expect(wrapper.find('[data-testid="a11y-sim-active-banner"]').exists()).toBe(false);
+
+    // Default mini form email is valid (no red error on first load)
+    expect(wrapper.find('#preview-email-error').exists()).toBe(false);
+    await wrapper.get('[data-testid="preview-email-error-toggle"]').trigger('click');
+    expect(wrapper.find('#preview-email-error').exists()).toBe(true);
+    await wrapper.get('[data-testid="preview-email-error-toggle"]').trigger('click');
+    expect(wrapper.find('#preview-email-error').exists()).toBe(false);
+
+    // Event card demo buttons show feedback notice
+    await wrapper.get('[data-testid="preview-event-card"] button').trigger('click');
+    expect(wrapper.get('[data-testid="preview-demo-action-notice"]').text()).toContain(
+      '此為示範預覽按鈕',
+    );
+
+    // Enable simulations and collapse panel -> banner lists active items
+    await wrapper.get('[data-testid="a11y-sim-toggle"]').trigger('click');
+    await wrapper.get('[data-testid="a11y-vision-option-deuteranopia"]').trigger('click');
+    await wrapper.get('[data-testid="a11y-zoom-option-200"]').trigger('click');
+    await wrapper.get('[data-testid="a11y-sim-toggle"]').trigger('click');
+
+    const banner = wrapper.get('[data-testid="a11y-sim-active-banner"]');
+    expect(banner.text()).toContain('紅綠色弱');
+    expect(banner.text()).toContain('文字 200%');
+
+    // Reset from banner clears simulations and hides banner
+    await wrapper.get('[data-testid="a11y-sim-banner-reset"]').trigger('click');
+    expect(wrapper.find('[data-testid="a11y-sim-active-banner"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="a11y-sim-active-count"]').exists()).toBe(false);
+  });
 });
