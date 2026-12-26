@@ -1204,4 +1204,69 @@ describe('App', () => {
     expect(window.localStorage.getItem(TOKEN_DRAFT_STORAGE_KEY)).toBeNull();
     restoredWrapper.unmount();
   });
+
+  it('defers mounting async modals, tour overlay, and mobile drawer until first open', async () => {
+    const desktopWrapper = mount(App, {
+      attachTo: document.body,
+      global: {
+        plugins: [createPinia()],
+      },
+    });
+    expect(desktopWrapper.findComponent({ name: 'ExportCodeModal' }).exists()).toBe(false);
+    expect(desktopWrapper.findComponent({ name: 'HelpModal' }).exists()).toBe(false);
+    expect(desktopWrapper.findComponent({ name: 'InteractiveTourOverlay' }).exists()).toBe(false);
+    expect(desktopWrapper.findComponent({ name: 'MobileControlDrawer' }).exists()).toBe(false);
+
+    const exportBtn = desktopWrapper.get('[data-testid="header-export-btn"]');
+    (exportBtn.element as HTMLButtonElement).focus();
+    await exportBtn.trigger('click');
+    await settleAsync(desktopWrapper);
+    expect(desktopWrapper.find('#export-modal-title').exists()).toBe(true);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await desktopWrapper.vm.$nextTick();
+    expect(desktopWrapper.find('#export-modal-title').exists()).toBe(false);
+    expect(document.activeElement).toBe(exportBtn.element);
+
+    const helpBtn = desktopWrapper.get('[data-testid="header-help-btn"]');
+    (helpBtn.element as HTMLButtonElement).focus();
+    await helpBtn.trigger('click');
+    await settleAsync(desktopWrapper);
+    expect(desktopWrapper.find('[data-testid="help-modal"]').exists()).toBe(true);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await desktopWrapper.vm.$nextTick();
+    expect(desktopWrapper.find('[data-testid="help-modal"]').exists()).toBe(false);
+    expect(document.activeElement).toBe(helpBtn.element);
+
+    const tourBtn = desktopWrapper.get('[data-testid="header-tour-btn"]');
+    (tourBtn.element as HTMLButtonElement).focus();
+    await tourBtn.trigger('click');
+    await settleAsync(desktopWrapper);
+    expect(desktopWrapper.find('[data-testid="tour-overlay"]').exists()).toBe(true);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await desktopWrapper.vm.$nextTick();
+    expect(desktopWrapper.find('[data-testid="tour-overlay"]').exists()).toBe(false);
+    expect(document.activeElement).toBe(tourBtn.element);
+    desktopWrapper.unmount();
+
+    mockDesktopMedia(false);
+    const mobileWrapper = mount(App, {
+      attachTo: document.body,
+      global: {
+        plugins: [createPinia()],
+      },
+    });
+    expect(mobileWrapper.findComponent({ name: 'MobileControlDrawer' }).exists()).toBe(false);
+
+    const drawerBtn = mobileWrapper.get('[data-testid="mobile-drawer-trigger"]');
+    (drawerBtn.element as HTMLButtonElement).focus();
+    await drawerBtn.trigger('click');
+    await settleAsync(mobileWrapper);
+    expect(mobileWrapper.find('[data-testid="mobile-control-drawer"]').exists()).toBe(true);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await mobileWrapper.vm.$nextTick();
+    await mobileWrapper.vm.$nextTick();
+    expect(mobileWrapper.find('[data-testid="mobile-control-drawer"]').exists()).toBe(false);
+    expect(document.activeElement).toBe(drawerBtn.element);
+    mobileWrapper.unmount();
+  });
 });

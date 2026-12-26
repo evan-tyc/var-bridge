@@ -84,6 +84,10 @@ const activeControlTab = ref<WorkbenchControlTab>('controls');
 const isExportOpen = ref(false);
 const isHelpOpen = ref(false);
 const isTourOpen = ref(false);
+const hasOpenedExport = ref(false);
+const hasOpenedHelp = ref(false);
+const hasOpenedTour = ref(false);
+const hasOpenedDrawer = ref(false);
 const tourPreviousTab = ref<WorkbenchControlTab | null>(null);
 const tourReturnFocusEl = ref<HTMLElement | null>(null);
 const isDrawerOpen = ref(false);
@@ -170,6 +174,11 @@ const toastOffsetClass = computed(() => {
 });
 
 function openModal(target: 'export' | 'help'): void {
+  if (target === 'export') {
+    hasOpenedExport.value = true;
+  } else {
+    hasOpenedHelp.value = true;
+  }
   isTourOpen.value = false;
   isExportOpen.value = target === 'export';
   isHelpOpen.value = target === 'help';
@@ -180,6 +189,7 @@ function startDesktopTourFromHeader(): Promise<void> {
 }
 
 async function startDesktopTour(returnSelector = '[data-testid="header-help-btn"]'): Promise<void> {
+  hasOpenedTour.value = true;
   tourPreviousTab.value = activeControlTab.value;
   tourReturnFocusEl.value =
     typeof document !== 'undefined' ? document.querySelector<HTMLElement>(returnSelector) : null;
@@ -457,6 +467,7 @@ function handleBookmarkRemoved(payload: RemovedBookmarkPayload): void {
 }
 
 function openMobileDrawer(atWcag = false): void {
+  hasOpenedDrawer.value = true;
   if (atWcag) {
     activeControlTab.value = 'controls';
     lastDrawerTriggerEl.value = mobileWcagTriggerRef.value;
@@ -653,7 +664,7 @@ defineExpose({ showToast });
       </div>
 
       <MobileControlDrawer
-        v-if="!isDesktopViewport"
+        v-if="!isDesktopViewport && hasOpenedDrawer"
         ref="mobileDrawerRef"
         :open="isDrawerOpen"
         :expanded="isDrawerExpanded"
@@ -710,6 +721,7 @@ defineExpose({ showToast });
       </MobileControlDrawer>
 
       <ExportCodeModal
+        v-if="hasOpenedExport"
         :open="isExportOpen"
         :tokens="tokenStore.tokens"
         @close="isExportOpen = false"
@@ -720,10 +732,15 @@ defineExpose({ showToast });
         @share-copied="() => showToast('已複製分享配色連結')"
       />
 
-      <HelpModal :open="isHelpOpen" @close="isHelpOpen = false" @start-tour="startDesktopTour" />
+      <HelpModal
+        v-if="hasOpenedHelp"
+        :open="isHelpOpen"
+        @close="isHelpOpen = false"
+        @start-tour="startDesktopTour"
+      />
 
       <InteractiveTourOverlay
-        v-if="isDesktopViewport"
+        v-if="isDesktopViewport && hasOpenedTour"
         :open="isTourOpen"
         :steps="DESKTOP_TOUR_STEPS"
         :prepare-step="prepareTourStep"

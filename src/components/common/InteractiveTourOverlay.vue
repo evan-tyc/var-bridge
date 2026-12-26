@@ -288,7 +288,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Transition :css="false" @enter="enterModal" @leave="leaveModal">
+  <Transition appear :css="false" @enter="enterModal" @leave="leaveModal">
     <div
       v-if="props.open && activeStep"
       data-testid="tour-overlay"
