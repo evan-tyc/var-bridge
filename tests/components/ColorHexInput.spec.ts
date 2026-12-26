@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import ColorHexInput from '@/components/controls/ColorHexInput.vue';
 
@@ -137,5 +137,59 @@ describe('ColorHexInput', () => {
     expect(pickerLabel.classes()).toContain('w-8');
     expect(pickerLabel.classes()).toContain('lg:h-7');
     expect(pickerLabel.classes()).toContain('lg:w-7');
+  });
+
+  it('keeps invalid notice visible when blur fires right after Enter restored invalid input', async () => {
+    const wrapper = mount(ColorHexInput, {
+      props: {
+        id: 'primary',
+        label: '主色',
+        modelValue: '#1D4ED8',
+      },
+    });
+
+    const textInput = wrapper.get('input[type="text"]');
+    await textInput.trigger('focus');
+    await textInput.setValue('zzzzz');
+    await textInput.trigger('keydown.enter');
+
+    expect((textInput.element as HTMLInputElement).value).toBe('#1D4ED8');
+    expect(wrapper.get('[data-testid="hex-invalid-notice"]').text()).toContain('3 或 6 碼色碼');
+
+    await textInput.trigger('blur');
+    expect(wrapper.find('[data-testid="hex-invalid-notice"]').exists()).toBe(true);
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+  });
+
+  it('flushes queued color picker rAF update on unmount instead of dropping the final color', async () => {
+    const rafQueue: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      rafQueue.push(cb);
+      return rafQueue.length;
+    });
+    const cancelSpy = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+
+    const emitted: string[] = [];
+    const wrapper = mount(ColorHexInput, {
+      props: {
+        id: 'primary',
+        label: '主色',
+        modelValue: '#1D4ED8',
+        'onUpdate:modelValue': (value: string) => {
+          emitted.push(value);
+        },
+      },
+    });
+
+    const picker = wrapper.get('input[type="color"]');
+    await picker.setValue('#112233');
+    await picker.setValue('#445566');
+
+    expect(emitted).toEqual(['#112233']);
+    wrapper.unmount();
+
+    expect(cancelSpy).toHaveBeenCalled();
+    expect(emitted).toEqual(['#112233', '#445566']);
+    vi.restoreAllMocks();
   });
 });

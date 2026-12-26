@@ -1269,4 +1269,90 @@ describe('App', () => {
     expect(document.activeElement).toBe(drawerBtn.element);
     mobileWrapper.unmount();
   });
+
+  it('keeps saved localStorage draft and shows honest toast when ?t= share URL is invalid', async () => {
+    const terracotta = TOKEN_PRESETS.find((item) => item.id === 'terracotta')!;
+    const draft = createDefaultTokens();
+    draft.colors = { ...terracotta.colors };
+    window.localStorage.setItem(TOKEN_DRAFT_STORAGE_KEY, JSON.stringify(draft));
+    window.history.replaceState(null, '', '/?room=tb-12345678&t=v1.broken#preview');
+
+    const pinia = createPinia();
+    const wrapper = mount(App, {
+      global: {
+        plugins: [pinia],
+      },
+    });
+    const tokenStore = useTokenStore(pinia);
+    await wrapper.vm.$nextTick();
+
+    expect(tokenStore.tokens.colors.primary).toBe(terracotta.colors.primary);
+    expect(window.location.search).toBe('?room=tb-12345678');
+    expect(window.location.hash).toBe('#preview');
+    expect(wrapper.get('[role="status"]').text()).toBe(
+      '分享連結格式無效或已損毀，已保留上次編輯進度。',
+    );
+  });
+
+  it('pauses Undo Toast countdown while hovered and dismisses after leaving', async () => {
+    vi.useFakeTimers();
+    const wrapper = mount(App, {
+      attachTo: document.body,
+      global: {
+        plugins: [createPinia()],
+      },
+    });
+
+    await wrapper.get('[data-testid="preset-swatch-terracotta"]').trigger('click');
+    await wrapper.vm.$nextTick();
+
+    const status = wrapper.get('[role="status"]');
+    vi.advanceTimersByTime(2_000);
+    await status.trigger('mouseenter');
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.get('[data-testid="toast-progress-bar"]').attributes('style')).toContain(
+      'animation-play-state: paused',
+    );
+
+    vi.advanceTimersByTime(5_000);
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('[role="status"]').exists()).toBe(true);
+
+    await status.trigger('mouseleave');
+    await wrapper.vm.$nextTick();
+    expect(wrapper.get('[data-testid="toast-progress-bar"]').attributes('style')).toContain(
+      'animation-play-state: running',
+    );
+
+    vi.advanceTimersByTime(2_100);
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find('[role="status"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('returns focus to original trigger even if activeElement drifted before async modal mounted', async () => {
+    const wrapper = mount(App, {
+      attachTo: document.body,
+      global: {
+        plugins: [createPinia()],
+      },
+    });
+
+    const exportBtn = wrapper.get('[data-testid="header-export-btn"]');
+    const otherBtn = wrapper.get('[data-testid="header-help-btn"]');
+    (exportBtn.element as HTMLButtonElement).focus();
+    await exportBtn.trigger('click');
+    // Simulate focus shifting elsewhere while async chunk is loading
+    (otherBtn.element as HTMLButtonElement).focus();
+    await settleAsync(wrapper);
+
+    expect(wrapper.find('#export-modal-title').exists()).toBe(true);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find('#export-modal-title').exists()).toBe(false);
+    expect(document.activeElement).toBe(exportBtn.element);
+    wrapper.unmount();
+  });
 });

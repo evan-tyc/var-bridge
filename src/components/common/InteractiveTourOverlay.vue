@@ -266,6 +266,8 @@ useDialogA11y({
   },
   onClose: () => {
     syncRequestId += 1;
+    currentIndex.value = 0;
+    hasTarget.value = false;
     killTweens(spotlightRect);
     killTweens(popoverPos);
     unbindResize();

@@ -34,9 +34,35 @@ export function useDialogA11y(options: UseDialogA11yOptions): void {
   let releaseScrollLock: (() => void) | null = null;
   let isKeydownBound = false;
 
+  function isElementVisible(el: HTMLElement, boundary: HTMLElement): boolean {
+    if (el.hidden || el.closest('[hidden], [inert]') !== null) {
+      return false;
+    }
+    if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') {
+      return true;
+    }
+    let current: HTMLElement | null = el;
+    while (current) {
+      const style = window.getComputedStyle(current);
+      if (
+        style.display === 'none' ||
+        style.visibility === 'hidden' ||
+        style.visibility === 'collapse'
+      ) {
+        return false;
+      }
+      if (current === boundary) {
+        break;
+      }
+      current = current.parentElement;
+    }
+    return true;
+  }
+
   function getFocusableElements(container: HTMLElement): HTMLElement[] {
     return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
-      (el): el is HTMLElement => el instanceof HTMLElement && el.tabIndex >= 0,
+      (el): el is HTMLElement =>
+        el instanceof HTMLElement && el.tabIndex >= 0 && isElementVisible(el, container),
     );
   }
 

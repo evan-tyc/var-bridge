@@ -84,6 +84,7 @@ function toggleDemoEmailState(): void {
         <p
           v-if="isEmailInvalid"
           id="preview-email-error"
+          role="alert"
           class="mt-1.5 flex items-start gap-1.5 text-[0.8125em] leading-[1.4] font-medium"
           style="color: var(--preview-danger-text)"
         >

@@ -11,10 +11,16 @@ import { resolveRovingIndex, setButtonRef } from '@/utils/rovingFocus';
 import { buildShareUrl } from '@/utils/shareUrl';
 import { EXPORT_FORMATS, formatTokenExport, getExportFormatMeta } from '@/utils/tokenExport';
 
-const props = defineProps<{
-  open: boolean;
-  tokens: DesignTokenConfig;
-}>();
+const props = withDefaults(
+  defineProps<{
+    open: boolean;
+    tokens: DesignTokenConfig;
+    returnFocusEl?: HTMLElement | null;
+  }>(),
+  {
+    returnFocusEl: null,
+  },
+);
 
 const emit = defineEmits<{
   close: [];
@@ -161,6 +167,7 @@ function handleDownload(): void {
     close-aria-label="關閉匯出視窗"
     body-class="space-y-4 p-4 sm:p-5"
     footer-class="justify-end"
+    :return-focus-el="props.returnFocusEl"
     :on-after-open="() => focusTabByFormat(activeFormat)"
     @close="emit('close')"
   >
@@ -278,6 +285,14 @@ function handleDownload(): void {
         :class="UI_ALERT_ERROR_BOX"
       >
         {{ downloadError }}
+      </p>
+
+      <p
+        v-if="activeFormat === 'dtcg'"
+        data-testid="export-dtcg-note"
+        class="border border-zinc-200 bg-zinc-50 px-3 py-2 text-[11px] leading-snug text-zinc-700 dark:border-gorilla-divider dark:bg-gorilla-recess dark:text-zinc-300"
+      >
+        依 Figma Variables Import 規範匯出 11 項相容變數；複合陰影與邊框請參考 CSS／DESIGN.md。
       </p>
 
       <pre

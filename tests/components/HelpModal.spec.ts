@@ -190,4 +190,37 @@ describe('HelpModal', () => {
     expect(wrapper.emitted('start-tour')).toHaveLength(1);
     wrapper.unmount();
   });
+
+  it('skips hidden desktop-only start tour button when trapping Tab/Shift+Tab focus', async () => {
+    const wrapper = mount(HelpModal, {
+      attachTo: document.body,
+      props: {
+        open: true,
+      },
+    });
+    await wrapper.vm.$nextTick();
+
+    const closeIconBtn = wrapper.get('[data-testid="help-modal-close-icon"]');
+    const bodyRegion = wrapper.get('[data-testid="help-modal-body"]');
+    const tourBtn = wrapper.get('[data-testid="help-start-tour-btn"]');
+    const closeFooterBtn = wrapper.get('[data-testid="help-modal-close-btn"]');
+
+    // Simulate mobile/tablet breakpoint where Tailwind `hidden lg:inline-flex` yields display: none
+    (tourBtn.element as HTMLButtonElement).style.display = 'none';
+
+    (bodyRegion.element as HTMLDivElement).focus();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
+    // When focus moves forward past bodyRegion, or wraps from closeIconBtn backward, tourBtn must be skipped
+    (closeFooterBtn.element as HTMLButtonElement).focus();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }));
+    expect(document.activeElement).toBe(closeIconBtn.element);
+
+    // Put hidden button as the last focusable element inside the dialog to verify Shift+Tab skips it too
+    closeFooterBtn.element.parentElement?.appendChild(tourBtn.element);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true }));
+    expect(document.activeElement).toBe(closeFooterBtn.element);
+    expect(document.activeElement).not.toBe(tourBtn.element);
+
+    wrapper.unmount();
+  });
 });

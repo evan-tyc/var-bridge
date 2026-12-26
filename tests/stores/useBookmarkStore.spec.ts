@@ -127,4 +127,44 @@ describe('useBookmarkStore', () => {
     expect(store.bookmarks).toEqual([]);
     expect(store.isAtLimit).toBe(false);
   });
+
+  it('deduplicates corrupt localStorage bookmarks sharing the same id', () => {
+    const tokens = createDefaultTokens();
+    const altTokens = createDefaultTokens();
+    altTokens.colors.primary = '#C2410C';
+    window.localStorage.setItem(
+      LOCAL_BOOKMARKS_STORAGE_KEY,
+      JSON.stringify([
+        {
+          id: 'dup-id',
+          name: '第一筆',
+          tokens,
+          liked: false,
+          isFinal: false,
+          createdAt: '2026-12-14T01:00:00Z',
+        },
+        {
+          id: 'dup-id',
+          name: '重複筆',
+          tokens: altTokens,
+          liked: true,
+          isFinal: true,
+          createdAt: '2026-12-14T02:00:00Z',
+        },
+        {
+          id: 'unique-id',
+          name: '第二筆',
+          tokens: altTokens,
+          liked: false,
+          isFinal: false,
+          createdAt: '2026-12-14T03:00:00Z',
+        },
+      ]),
+    );
+
+    setActivePinia(createPinia());
+    const store = useBookmarkStore();
+    expect(store.bookmarks.map((item) => item.id)).toEqual(['dup-id', 'unique-id']);
+    expect(store.bookmarks[0]?.name).toBe('第一筆');
+  });
 });

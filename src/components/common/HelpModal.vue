@@ -4,9 +4,15 @@ import BaseModal from '@/components/common/BaseModal.vue';
 import SectionHeader from '@/components/common/SectionHeader.vue';
 import { UI_BTN_OUTLINE_SM, UI_BTN_PRIMARY_SM } from '@/constants/uiClasses';
 
-const props = defineProps<{
-  open: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    open: boolean;
+    returnFocusEl?: HTMLElement | null;
+  }>(),
+  {
+    returnFocusEl: null,
+  },
+);
 
 const emit = defineEmits<{
   close: [];
@@ -105,6 +111,7 @@ const KEYBOARD_SHORTCUTS = [
     :body-tabindex="0"
     body-class="space-y-5 p-4 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-zinc-900 sm:p-5 dark:focus-visible:outline-lava"
     footer-class="justify-between"
+    :return-focus-el="props.returnFocusEl"
     @close="emit('close')"
   >
     <template #title> 使用說明<span class="hidden md:inline">與快捷鍵</span> </template>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Check, RotateCcw, X } from 'lucide-vue-next';
 import { AnimatePresence, Motion } from 'motion-v';
+import { ref, watch } from 'vue';
 import { SPRING_BOUNCY } from '@/utils/motion';
 
 const props = withDefaults(
@@ -10,6 +11,7 @@ const props = withDefaults(
     durationMs?: number | null;
     actionLabel?: string;
     dismissible?: boolean;
+    paused?: boolean;
     offsetClass?: string;
   }>(),
   {
@@ -17,6 +19,7 @@ const props = withDefaults(
     durationMs: null,
     actionLabel: undefined,
     dismissible: false,
+    paused: false,
     offsetClass: 'inset-x-3 bottom-5 sm:inset-x-auto sm:right-5',
   },
 );
@@ -24,7 +27,50 @@ const props = withDefaults(
 const emit = defineEmits<{
   action: [];
   dismiss: [];
+  pause: [];
+  resume: [];
 }>();
+
+const isHovered = ref(false);
+const isFocusWithin = ref(false);
+
+function syncPauseState(): void {
+  if (isHovered.value || isFocusWithin.value) {
+    emit('pause');
+  } else {
+    emit('resume');
+  }
+}
+
+function handleMouseEnter(): void {
+  isHovered.value = true;
+  syncPauseState();
+}
+
+function handleMouseLeave(): void {
+  isHovered.value = false;
+  syncPauseState();
+}
+
+function handleFocusIn(): void {
+  isFocusWithin.value = true;
+  syncPauseState();
+}
+
+function handleFocusOut(event: FocusEvent): void {
+  const container = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+  const nextTarget = event.relatedTarget instanceof Node ? event.relatedTarget : null;
+  if (container && nextTarget && container.contains(nextTarget)) {
+    return;
+  }
+  isFocusWithin.value = false;
+  syncPauseState();
+}
+
+watch([() => props.message, () => props.toastKey], () => {
+  isHovered.value = false;
+  isFocusWithin.value = false;
+});
 </script>
 
 <template>
@@ -50,6 +96,10 @@ const emit = defineEmits<{
         }"
         :transition="SPRING_BOUNCY"
         class="pointer-events-auto relative flex w-full max-w-[calc(100vw-1.5rem)] items-center justify-between gap-2 overflow-hidden border border-zinc-900 bg-zinc-900 px-3 py-2 text-[13px] font-medium text-white shadow-md sm:w-auto sm:max-w-md sm:gap-3 sm:px-4 sm:py-2.5 dark:border-lava dark:bg-gorilla-canvas dark:text-zinc-100"
+        @mouseenter="handleMouseEnter"
+        @mouseleave="handleMouseLeave"
+        @focusin="handleFocusIn"
+        @focusout="handleFocusOut"
       >
         <div class="flex min-w-0 items-center gap-2">
           <Motion
@@ -96,7 +146,10 @@ const emit = defineEmits<{
           :key="`${props.toastKey}-${props.durationMs}`"
           data-testid="toast-progress-bar"
           aria-hidden="true"
-          :style="{ animationDuration: `${props.durationMs}ms` }"
+          :style="{
+            animationDuration: `${props.durationMs}ms`,
+            animationPlayState: props.paused ? 'paused' : 'running',
+          }"
           class="toast-countdown-bar pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-brand dark:bg-lava"
         />
       </Motion>

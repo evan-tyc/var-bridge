@@ -90,6 +90,7 @@ const hasOpenedTour = ref(false);
 const hasOpenedDrawer = ref(false);
 const tourPreviousTab = ref<WorkbenchControlTab | null>(null);
 const tourReturnFocusEl = ref<HTMLElement | null>(null);
+const modalReturnFocusEl = ref<HTMLElement | null>(null);
 const isDrawerOpen = ref(false);
 const isDrawerExpanded = ref(false);
 const desktopAsideRef = ref<HTMLElement | null>(null);
@@ -107,6 +108,9 @@ let presetScanNonce = 0;
 let toastSequence = 0;
 let desktopMediaQuery: MediaQueryList | null = null;
 const toastTimer = createManagedTimer();
+const isToastPaused = ref(false);
+let toastRemainingMs: number | null = null;
+let toastStartedAt = 0;
 const highlightTimer = createManagedTimer();
 const anchorTimer = createManagedTimer();
 const draftSaveTimer = createManagedTimer();
@@ -174,6 +178,10 @@ const toastOffsetClass = computed(() => {
 });
 
 function openModal(target: 'export' | 'help'): void {
+  modalReturnFocusEl.value =
+    typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
   if (target === 'export') {
     hasOpenedExport.value = true;
   } else {
@@ -223,6 +231,34 @@ function closeDesktopTour(completed = false): void {
   }
 }
 
+function scheduleToastAutoDismiss(duration: number): void {
+  toastRemainingMs = duration;
+  toastStartedAt = Date.now();
+  toastTimer.schedule(() => {
+    toastRemainingMs = null;
+    isToastPaused.value = false;
+    toastState.value = null;
+  }, duration);
+}
+
+function pauseToastTimer(): void {
+  if (isToastPaused.value || toastRemainingMs === null || !toastState.value) {
+    return;
+  }
+  const elapsed = Math.max(0, Date.now() - toastStartedAt);
+  toastRemainingMs = Math.max(800, toastRemainingMs - elapsed);
+  toastTimer.clear();
+  isToastPaused.value = true;
+}
+
+function resumeToastTimer(): void {
+  if (!isToastPaused.value || toastRemainingMs === null || !toastState.value) {
+    return;
+  }
+  isToastPaused.value = false;
+  scheduleToastAutoDismiss(toastRemainingMs);
+}
+
 function showToast(
   message: string,
   options?: {
@@ -237,6 +273,8 @@ function showToast(
 ): void {
   const duration = options?.persistent ? null : (options?.durationMs ?? 2400);
   toastTimer.clear();
+  isToastPaused.value = false;
+  toastRemainingMs = null;
   toastSequence += 1;
   toastState.value = {
     id: toastSequence,
@@ -249,14 +287,14 @@ function showToast(
     onAction: options?.onAction,
   };
   if (duration !== null) {
-    toastTimer.schedule(() => {
-      toastState.value = null;
-    }, duration);
+    scheduleToastAutoDismiss(duration);
   }
 }
 
 function dismissToast(): void {
   toastTimer.clear();
+  isToastPaused.value = false;
+  toastRemainingMs = null;
   toastState.value = null;
 }
 
@@ -512,15 +550,20 @@ onMounted(() => {
       showToast('已載入分享配色連結', { durationMs: 2400 });
     }
   } else {
+    const draft = loadTokenDraft();
+    const hasRestoredDraft = Boolean(
+      draft && tokenStore.hydrateTokens(draft) && !tokenStore.isDefaultTokens,
+    );
     if (shareResult.status === 'invalid') {
       clearShareParamFromLocation();
-      showToast('分享連結格式無效或已損毀，已還原預設配色。', { durationMs: 3600 });
-    }
-    const draft = loadTokenDraft();
-    if (draft && tokenStore.hydrateTokens(draft) && !tokenStore.isDefaultTokens) {
-      if (shareResult.status !== 'invalid') {
-        showToast('已恢復上次編輯進度', { durationMs: 2600 });
-      }
+      showToast(
+        hasRestoredDraft
+          ? '分享連結格式無效或已損毀，已保留上次編輯進度。'
+          : '分享連結格式無效或已損毀，已還原預設配色。',
+        { durationMs: 3600 },
+      );
+    } else if (hasRestoredDraft) {
+      showToast('已恢復上次編輯進度', { durationMs: 2600 });
     }
   }
 
@@ -724,6 +767,7 @@ defineExpose({ showToast });
         v-if="hasOpenedExport"
         :open="isExportOpen"
         :tokens="tokenStore.tokens"
+        :return-focus-el="modalReturnFocusEl"
         @close="isExportOpen = false"
         @copied="(fmt: ExportFormat) => showToast(`已複製 ${getExportFormatMeta(fmt).label}`)"
         @downloaded="
@@ -735,6 +779,7 @@ defineExpose({ showToast });
       <HelpModal
         v-if="hasOpenedHelp"
         :open="isHelpOpen"
+        :return-focus-el="modalReturnFocusEl"
         @close="isHelpOpen = false"
         @start-tour="startDesktopTour"
       />
@@ -757,9 +802,12 @@ defineExpose({ showToast });
         :duration-ms="toastState?.durationMs ?? null"
         :action-label="toastState?.actionLabel"
         :dismissible="toastState?.dismissible ?? false"
+        :paused="isToastPaused"
         :offset-class="toastOffsetClass"
         @action="toastState?.onAction?.()"
         @dismiss="dismissToast"
+        @pause="pauseToastTimer"
+        @resume="resumeToastTimer"
       />
     </div>
   </MotionConfig>

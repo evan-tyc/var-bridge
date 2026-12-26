@@ -342,7 +342,8 @@ describe('PreviewStage', () => {
     // Default mini form email is valid (no red error on first load)
     expect(wrapper.find('#preview-email-error').exists()).toBe(false);
     await wrapper.get('[data-testid="preview-email-error-toggle"]').trigger('click');
-    expect(wrapper.find('#preview-email-error').exists()).toBe(true);
+    const emailError = wrapper.get('#preview-email-error');
+    expect(emailError.attributes('role')).toBe('alert');
     await wrapper.get('[data-testid="preview-email-error-toggle"]').trigger('click');
     expect(wrapper.find('#preview-email-error').exists()).toBe(false);
 

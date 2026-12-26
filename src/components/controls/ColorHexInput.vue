@@ -74,7 +74,11 @@ watch(
 
 onBeforeUnmount(() => {
   clearInvalidTimer();
+  const queuedPickerHex = pendingPickerHex;
   cancelPickerFrame();
+  if (queuedPickerHex) {
+    emit('update:modelValue', queuedPickerHex);
+  }
   motionCtx.revert();
   clearMotionTempNodes(cardRef.value);
 });
@@ -126,6 +130,9 @@ function handleTextInput(event: Event): void {
 }
 
 function commitDraft(): void {
+  if (draft.value === props.modelValue && invalidNotice.value !== null) {
+    return;
+  }
   const normalized = normalizeHexColor(draft.value);
   if (normalized) {
     clearInvalidTimer();

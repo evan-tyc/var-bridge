@@ -140,4 +140,33 @@ describe('InteractiveTourOverlay', () => {
     wrapper.unmount();
     target.remove();
   });
+
+  it('invokes prepareStep for step 0 only once when reopening after navigating past step 0', async () => {
+    const prepareStep = vi.fn();
+    const wrapper = mount(InteractiveTourOverlay, {
+      attachTo: document.body,
+      props: {
+        open: true,
+        steps: DESKTOP_TOUR_STEPS,
+        prepareStep,
+      },
+    });
+    await flushPromises();
+    expect(prepareStep).toHaveBeenCalledTimes(1);
+
+    await wrapper.get('[data-testid="tour-next-btn"]').trigger('click');
+    await wrapper.get('[data-testid="tour-next-btn"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.get('[data-testid="tour-step-counter"]').text()).toBe('步驟 3 / 4');
+
+    prepareStep.mockClear();
+    await wrapper.setProps({ open: false });
+    await flushPromises();
+    await wrapper.setProps({ open: true });
+    await flushPromises();
+
+    const step0Calls = prepareStep.mock.calls.filter((call) => call[0] === DESKTOP_TOUR_STEPS[0]);
+    expect(step0Calls).toHaveLength(1);
+    wrapper.unmount();
+  });
 });

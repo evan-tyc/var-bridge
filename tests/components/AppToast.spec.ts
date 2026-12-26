@@ -71,4 +71,47 @@ describe('AppToast', () => {
     await wrapper.setProps({ durationMs: null });
     expect(wrapper.find('[data-testid="toast-progress-bar"]').exists()).toBe(false);
   });
+
+  it('emits pause/resume on hover and focus-within and pauses countdown progress animation', async () => {
+    const wrapper = mount(AppToast, {
+      attachTo: document.body,
+      props: {
+        message: '已套用「B · 赤陶」起手風格',
+        toastKey: 1,
+        durationMs: 4000,
+        actionLabel: '復原',
+        dismissible: true,
+        paused: false,
+      },
+    });
+
+    const progressBar = wrapper.get('[data-testid="toast-progress-bar"]');
+    expect(progressBar.attributes('style')).toContain('animation-play-state: running');
+
+    await wrapper.setProps({ paused: true });
+    expect(wrapper.get('[data-testid="toast-progress-bar"]').attributes('style')).toContain(
+      'animation-play-state: paused',
+    );
+
+    const status = wrapper.get('[role="status"]');
+    await status.trigger('mouseenter');
+    expect(wrapper.emitted('pause')).toHaveLength(1);
+
+    const actionBtn = wrapper.get('[data-testid="toast-action-button"]');
+    const dismissBtn = wrapper.get('[data-testid="toast-dismiss-button"]');
+    await actionBtn.trigger('focusin');
+    // Leaving hover while focus is still inside must NOT resume
+    await status.trigger('mouseleave');
+    expect(wrapper.emitted('resume')).toBeUndefined();
+
+    // Moving focus between internal buttons must NOT resume
+    await actionBtn.trigger('focusout', { relatedTarget: dismissBtn.element });
+    expect(wrapper.emitted('resume')).toBeUndefined();
+
+    // Leaving focus outside resumes
+    await dismissBtn.trigger('focusout', { relatedTarget: document.body });
+    expect(wrapper.emitted('resume')).toHaveLength(1);
+
+    wrapper.unmount();
+  });
 });

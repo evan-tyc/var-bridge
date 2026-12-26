@@ -339,9 +339,11 @@ onBeforeUnmount(() => {
           ]"
         >
           <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <h4 class="truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+            <div class="min-w-0 flex-1">
+              <div class="flex min-w-0 flex-wrap items-center gap-1.5">
+                <h4
+                  class="min-w-0 max-w-full truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100"
+                >
                   {{ item.name }}
                 </h4>
                 <span

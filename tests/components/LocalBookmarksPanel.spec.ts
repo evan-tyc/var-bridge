@@ -93,4 +93,20 @@ describe('LocalBookmarksPanel', () => {
       bookmark: { name: '松綠版本' },
     });
   });
+
+  it('keeps long unbroken bookmark names constrained inside flex header without overflow', async () => {
+    const longName = 'W'.repeat(32);
+    const wrapper = mount(LocalBookmarksPanel);
+    await wrapper.get('#bookmark-name-input').setValue(longName);
+    await wrapper.get('[data-testid="bookmark-save-btn"]').trigger('submit');
+    await wrapper.vm.$nextTick();
+
+    const heading = wrapper.get('[data-testid="bookmark-card"] h4');
+    expect(heading.text()).toBe(longName);
+    expect(heading.classes()).toContain('truncate');
+    expect(heading.classes()).toContain('min-w-0');
+    expect(heading.classes()).toContain('max-w-full');
+    expect(heading.element.parentElement?.className).toContain('min-w-0');
+    expect(heading.element.parentElement?.parentElement?.className).toContain('flex-1');
+  });
 });

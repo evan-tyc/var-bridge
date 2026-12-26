@@ -21,6 +21,7 @@ const props = withDefaults(
     bodyTabindex?: number;
     bodyClass?: string;
     footerClass?: string;
+    returnFocusEl?: HTMLElement | null;
     onAfterOpen?: () => void;
   }>(),
   {
@@ -33,6 +34,7 @@ const props = withDefaults(
     bodyTabindex: undefined,
     bodyClass: 'space-y-4 p-4 sm:p-5',
     footerClass: 'justify-end',
+    returnFocusEl: null,
     onAfterOpen: undefined,
   },
 );
@@ -50,6 +52,7 @@ useDialogA11y({
   open: () => props.open,
   onCloseRequest: () => emit('close'),
   containerEl: () => dialogRef.value,
+  returnFocusEl: () => props.returnFocusEl,
   onOpen: async () => {
     await nextTick();
     if (!props.open) {

@@ -68,14 +68,17 @@ describe('ExportCodeModal', () => {
     await tabs[1]!.trigger('click');
     expect(wrapper.get('pre code').text()).toContain('@theme {');
     expect(wrapper.get('[data-testid="export-filename"]').text()).toBe('theme.css');
+    expect(wrapper.find('[data-testid="export-dtcg-note"]').exists()).toBe(false);
 
     await tabs[2]!.trigger('click');
     expect(wrapper.get('pre code').text()).toContain('"$type": "color"');
     expect(wrapper.get('[data-testid="export-filename"]').text()).toBe('tokens.json');
+    expect(wrapper.get('[data-testid="export-dtcg-note"]').text()).toContain('11 項相容變數');
 
     await tabs[3]!.trigger('click');
     expect(wrapper.get('pre code').text()).toContain('# VarBridge Design System');
     expect(wrapper.get('[data-testid="export-filename"]').text()).toBe('DESIGN.md');
+    expect(wrapper.find('[data-testid="export-dtcg-note"]').exists()).toBe(false);
     wrapper.unmount();
   });
 

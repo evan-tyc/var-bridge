@@ -74,15 +74,17 @@ function loadBookmarksFromStorage(): LocalColorBookmark[] {
     }
 
     const result: LocalColorBookmark[] = [];
+    const seenIds = new Set<string>();
     let hasFinal = false;
     for (const item of parsed) {
       if (result.length >= MAX_LOCAL_BOOKMARKS) {
         break;
       }
       const sanitized = sanitizeStoredBookmark(item);
-      if (!sanitized) {
+      if (!sanitized || seenIds.has(sanitized.id)) {
         continue;
       }
+      seenIds.add(sanitized.id);
       if (sanitized.isFinal) {
         if (hasFinal) {
           sanitized.isFinal = false;
